@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator Web App</title>
+    <!-- Tailwind CSS (스타일링용) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QRCode.js (QR 생성용 라이브러리) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        /* QR 코드 이미지가 가운데 정렬되도록 처리 */
+        #qrcode img, #qrcode canvas { margin: 0 auto; border-radius: 0.25rem; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <!-- 메인 앱 컨테이너 -->
+    <div class="bg-gray-900 p-8 rounded-2xl shadow-2xl max-w-md w-full border border-gray-800">
+        <h1 class="text-2xl font-bold mb-6 text-center text-blue-500 tracking-tight">QR Code Maker</h1>
+
+        <div class="space-y-5">
+            <!-- 텍스트/URL 입력 -->
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1.5">URL 또는 텍스트 입력</label>
+                <input type="text" id="textInput" placeholder="https://example.com"
+                    class="w-full px-4 py-3 bg-gray-950 border border-gray-700 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors text-white placeholder-gray-600">
+            </div>
+
+            <!-- 색상 선택 -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1.5">QR 색상</label>
+                    <input type="color" id="colorDark" value="#000000"
+                        class="w-full h-10 rounded-lg cursor-pointer bg-gray-950 border border-gray-700 p-1">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1.5">배경 색상</label>
+                    <input type="color" id="colorLight" value="#ffffff"
+                        class="w-full h-10 rounded-lg cursor-pointer bg-gray-950 border border-gray-700 p-1">
+                </div>
+            </div>
+
+            <!-- 크기 조절 슬라이더 -->
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1.5">
+                    크기: <span id="sizeValue" class="text-blue-400 font-semibold">256</span> px
+                </label>
+                <input type="range" id="sizeInput" min="128" max="512" step="32" value="256"
+                    class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+            </div>
+
+            <!-- 생성 버튼 -->
+            <button id="generateBtn"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors shadow-lg shadow-blue-900/20">
+                QR 코드 생성하기
+            </button>
+        </div>
+
+        <!-- 결과물 출력 영역 -->
+        <div class="mt-8 text-center border-t border-gray-800 pt-6 hidden" id="resultContainer">
+            <div id="qrcode" class="flex justify-center bg-white p-4 rounded-xl inline-block shadow-inner"></div>
+            
+            <!-- 다운로드 버튼 -->
+            <button id="downloadBtn" 
+                class="mt-5 w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 font-medium py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                이미지로 다운로드
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM 요소 불러오기
+        const textInput = document.getElementById('textInput');
+        const colorDark = document.getElementById('colorDark');
+        const colorLight = document.getElementById('colorLight');
+        const sizeInput = document.getElementById('sizeInput');
+        const sizeValue = document.getElementById('sizeValue');
+        const generateBtn = document.getElementById('generateBtn');
+        const resultContainer = document.getElementById('resultContainer');
+        const qrcodeContainer = document.getElementById('qrcode');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let qrcodeInstance = null;
+
+        // 슬라이더 조작 시 텍스트 업데이트
+        sizeInput.addEventListener('input', (e) => {
+            sizeValue.textContent = e.target.value;
+        });
+
+        // QR 코드 생성 함수
+        function generateQR() {
+            const text = textInput.value.trim();
+            if (!text) {
+                alert('URL이나 텍스트를 먼저 입력해주세요.');
+                textInput.focus();
+                return;
+            }
+
+            // 기존 QR코드 초기화 및 영역 노출
+            qrcodeContainer.innerHTML = '';
+            resultContainer.classList.remove('hidden');
+
+            const size = parseInt(sizeInput.value);
+
+            // 새 QR코드 생성
+            qrcodeInstance = new QRCode(qrcodeContainer, {
+                text: text,
+                width: size,
+                height: size,
+                colorDark: colorDark.value,
+                colorLight: colorLight.value,
+                correctLevel: QRCode.CorrectLevel.H // 오류 복원력 (H: 30%)
+            });
+        }
+
+        // 버튼 클릭 및 엔터키 이벤트 바인딩
+        generateBtn.addEventListener('click', generateQR);
+        textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') generateQR();
+        });
+
+        // 다운로드 기능
+        downloadBtn.addEventListener('click', () => {
+            const img = qrcodeContainer.querySelector('img');
+            const canvas = qrcodeContainer.querySelector('canvas');
+
+            let imageSrc = '';
+            
+            // QRCode.js는 브라우저에 따라 img나 canvas로 렌더링함
+            if (img && img.src && img.src.indexOf('data:image') === 0) {
+                imageSrc = img.src;
+            } else if (canvas) {
+                imageSrc = canvas.toDataURL('image/png');
+            }
+
+            if (imageSrc) {
+                const link = document.createElement('a');
+                link.href = imageSrc;
+                link.download = 'qrcode.png';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } else {
+                alert('QR 코드를 다운로드할 수 없습니다.');
+            }
+        });
+    </script>
+</body>
+</html>
